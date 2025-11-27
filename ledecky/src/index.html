@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ledecky - Community Task Manager</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="/main.js" defer></script>
+    <script type="module" src="/share.js" defer></script>
+</head>
+<body>
+    <!-- Animated background -->
+    <div class="bg-grid"></div>
+    <div class="bg-glow"></div>
+
+    <div id="app">
+        <!-- Loading Screen -->
+        <div id="loading-screen" class="loading-screen">
+            <div class="loader">
+                <div class="loader-ring"></div>
+                <div class="loader-ring"></div>
+                <div class="loader-ring"></div>
+            </div>
+            <p class="loader-text">Initializing Ledecky...</p>
+        </div>
+
+        <!-- Main App (hidden until loaded) -->
+        <div id="main-app" class="main-app hidden">
+            <!-- Header -->
+            <header class="header">
+                <div class="header-left">
+                    <h1 class="logo">
+                        <span class="logo-icon">&#x1F3CA;</span>
+                        Ledecky
+                    </h1>
+                </div>
+                <div class="header-center">
+                    <div class="pool-selector">
+                        <select id="pool-select" class="pool-select">
+                            <option value="">Select a Pool...</option>
+                        </select>
+                        <button id="share-pool-btn" class="btn btn-ghost btn-sm" title="Share Pool" style="display: none;">
+                            &#x1F517; Share
+                        </button>
+                        <button id="new-pool-btn" class="btn btn-primary btn-sm">
+                            + New Pool
+                        </button>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <div class="user-info">
+                        <span id="user-mp" class="mp-display">MP: --</span>
+                        <div id="user-avatar" class="user-avatar"></div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Pools Dashboard -->
+            <div id="pools-dashboard" class="pools-dashboard hidden">
+                <div class="dashboard-header">
+                    <h2>Your Pools</h2>
+                    <button id="toggle-dashboard" class="btn btn-ghost btn-sm">
+                        <span class="toggle-icon">▼</span> Collapse
+                    </button>
+                </div>
+                <div id="pools-grid" class="pools-grid">
+                    <!-- Pool mini-cards will be added here -->
+                </div>
+            </div>
+
+            <!-- Pool Board -->
+            <main id="pool-board" class="pool-board">
+                <!-- Empty state -->
+                <div id="empty-state" class="empty-state">
+                    <div class="empty-icon">&#x1F30A;</div>
+                    <h2>Welcome to the Pool</h2>
+                    <p>Create a new pool or select an existing one to get started</p>
+                    <button id="create-first-pool" class="btn btn-primary btn-lg">
+                        Create Your First Pool
+                    </button>
+                </div>
+
+                <!-- Swimlanes Container -->
+                <div id="swimlanes-container" class="swimlanes-container hidden">
+                    <!-- Swimlanes will be dynamically added here -->
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- New Pool Modal -->
+    <div id="new-pool-modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <h2>Create New Pool</h2>
+            <form id="new-pool-form">
+                <div class="form-group">
+                    <label for="pool-name">Pool Name</label>
+                    <input type="text" id="pool-name" placeholder="e.g., Project Alpha" required />
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('new-pool-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Pool</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- New Swimlane Modal -->
+    <div id="new-swimlane-modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <h2>Add Swimlane</h2>
+            <form id="new-swimlane-form">
+                <div class="form-group">
+                    <label for="swimlane-name">Swimlane Name</label>
+                    <input type="text" id="swimlane-name" placeholder="e.g., In Review" required />
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('new-swimlane-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Swimlane</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Swimlane Modal -->
+    <div id="edit-swimlane-modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <h2>Edit Swimlane</h2>
+            <form id="edit-swimlane-form">
+                <input type="hidden" id="edit-swimlane-id" />
+                <div class="form-group">
+                    <label for="edit-swimlane-name">Swimlane Name</label>
+                    <input type="text" id="edit-swimlane-name" placeholder="e.g., In Review" required />
+                </div>
+                <div class="form-actions form-actions-space-between">
+                    <button type="button" class="btn btn-danger" id="delete-swimlane-btn">Delete</button>
+                    <div>
+                        <button type="button" class="btn btn-ghost" onclick="closeModal('edit-swimlane-modal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- New Kick Modal -->
+    <div id="new-kick-modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content kick-create-modal">
+            <div class="modal-header">
+                <h2>Add New Kick</h2>
+                <button type="button" class="btn-close" onclick="closeModal('new-kick-modal')">&times;</button>
+            </div>
+            <form id="new-kick-form">
+                <div class="form-group">
+                    <label for="new-kick-description">What needs to be done?</label>
+                    <textarea id="new-kick-description" placeholder="Describe the task..." rows="4" required autofocus></textarea>
+                </div>
+                <div class="swimlane-indicator">
+                    <span class="swimlane-indicator-label">Adding to:</span>
+                    <span id="new-kick-swimlane-name" class="swimlane-indicator-name"></span>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('new-kick-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <span class="btn-icon">+</span>
+                        Add Kick
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Kick Share Modal -->
+    <div id="kick-modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Share Kick</h2>
+                <button type="button" class="btn-close" onclick="closeModal('kick-modal')">&times;</button>
+            </div>
+            <div class="share-content">
+                <p id="kick-description-display" class="kick-description-text"></p>
+                <div class="form-group">
+                    <label>Kick Link</label>
+                    <div class="share-link-container">
+                        <input type="text" id="kick-share-link" class="share-link-input" readonly />
+                        <button type="button" class="btn btn-primary btn-sm" id="copy-kick-link-btn">Copy</button>
+                    </div>
+                    <p class="help-text">Share this link with anyone who has access to the pool</p>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('kick-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Swimlane Template -->
+    <template id="swimlane-template">
+        <div class="swimlane" data-swimlane-id="">
+            <div class="swimlane-header">
+                <div class="swimlane-color"></div>
+                <h3 class="swimlane-title"></h3>
+                <span class="swimlane-count">0</span>
+                <button class="swimlane-menu-btn">&#x22EE;</button>
+            </div>
+            <div class="swimlane-kicks" data-swimlane-id=""></div>
+            <button class="add-kick-btn">+ Add Kick</button>
+        </div>
+    </template>
+
+    <!-- Kick Card Template -->
+    <template id="kick-template">
+        <div class="kick-card-wrapper" draggable="true" data-kick-id="">
+            <div class="kick-card-border"></div>
+            <div class="kick-card">
+                <p class="kick-description"></p>
+            </div>
+        </div>
+    </template>
+
+    <!-- Pool Mini-Card Template -->
+    <template id="pool-mini-card-template">
+        <div class="pool-mini-card" data-pool-uuid="">
+            <div class="pool-mini-header">
+                <h3 class="pool-mini-name"></h3>
+                <span class="pool-mini-total"></span>
+            </div>
+            <div class="pool-mini-swimlanes">
+                <!-- Mini swimlane indicators will be added here -->
+            </div>
+            <div class="pool-mini-footer">
+                <span class="pool-mini-activity"></span>
+                <button class="pool-mini-open-btn">Open</button>
+            </div>
+        </div>
+    </template>
+
+    <!-- Share Pool Modal -->
+    <div id="share-pool-modal" class="modal hidden">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Share Pool</h2>
+                <button type="button" class="btn-close" onclick="closeModal('share-pool-modal')">&times;</button>
+            </div>
+            <div class="share-content">
+                <div class="form-group">
+                    <label>Pool Link</label>
+                    <div class="share-link-container">
+                        <input type="text" id="pool-share-link" class="share-link-input" readonly />
+                        <button type="button" class="btn btn-primary btn-sm" id="copy-link-btn">Copy</button>
+                    </div>
+                    <p class="help-text">Anyone with this link can access the pool if they have proper nineum permissions</p>
+                </div>
+                <div class="form-group">
+                    <label>Grant Access to User</label>
+                    <div class="share-grant-container">
+                        <input type="text" id="recipient-uuid" placeholder="Enter user UUID or pubKey" />
+                        <button type="button" class="btn btn-primary btn-sm" id="grant-access-btn">Grant</button>
+                    </div>
+                    <p class="help-text">Grant fc (member) permission to a specific user</p>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-ghost" onclick="closeModal('share-pool-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
